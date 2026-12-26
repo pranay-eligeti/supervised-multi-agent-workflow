@@ -1,0 +1,57 @@
+Project: 03-multi-agent
+Python 3.14.6
+Command: python -B -m unittest discover -v
+test_exchange_dispatches_both_tools_in_order (test_supervisor.SupervisorTests.test_exchange_dispatches_both_tools_in_order) ... ok
+test_memory_scoped_persistent_and_explicit_reuse (test_supervisor.SupervisorTests.test_memory_scoped_persistent_and_explicit_reuse) ... ok
+test_model_is_not_called_on_escalation (test_supervisor.SupervisorTests.test_model_is_not_called_on_escalation) ... ok
+test_optional_model_failure_preserves_result_and_audit (test_supervisor.SupervisorTests.test_optional_model_failure_preserves_result_and_audit) ... ok
+test_optional_model_note_cannot_change_decision (test_supervisor.SupervisorTests.test_optional_model_note_cannot_change_decision) ... ok
+test_policy_ineligible_prevents_inventory_call (test_supervisor.SupervisorTests.test_policy_ineligible_prevents_inventory_call) ... ok
+test_queue_write_failure_logged_without_false_success (test_supervisor.SupervisorTests.test_queue_write_failure_logged_without_false_success) ... ok
+test_return_only (test_supervisor.SupervisorTests.test_return_only) ... ok
+test_stock_only_reports_no_stock (test_supervisor.SupervisorTests.test_stock_only_reports_no_stock) ... ok
+test_stock_unavailable_escalates_exchange (test_supervisor.SupervisorTests.test_stock_unavailable_escalates_exchange) ... ok
+test_unexpected_tool_exception_is_audited_without_raw_text (test_supervisor.SupervisorTests.test_unexpected_tool_exception_is_audited_without_raw_text) ... ok
+test_unknown_order_and_invalid_request (test_supervisor.SupervisorTests.test_unknown_order_and_invalid_request) ... ok
+test_unknown_sku_logs_failed_handoff_and_queues_human (test_supervisor.SupervisorTests.test_unknown_sku_logs_failed_handoff_and_queues_human) ... ok
+test_non_loopback_rejected_without_network (test_supervisor.TransportTests.test_non_loopback_rejected_without_network) ... ok
+test_openai_response_contract_mock_transport (test_supervisor.TransportTests.test_openai_response_contract_mock_transport) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.191s
+
+OK
+TEST EXIT CODE: 0
+Command: python -B supervisor.py demo
+Exchange: both specialists
+{"inventory": {"available": true, "sku": "BLUE"}, "returns": {"age_days": 12, "eligible": true, "final_sale": false}, "status": "resolved"}
+  supervisor -> returns: started (delegated)
+  returns -> supervisor: completed (tool_result)
+  supervisor -> inventory: started (delegated)
+  inventory -> supervisor: completed (tool_result)
+Failure: unknown SKU
+{"reason": "sku_not_found", "status": "human_review"}
+  supervisor -> returns: started (delegated)
+  returns -> supervisor: completed (tool_result)
+  supervisor -> inventory: started (delegated)
+  inventory -> supervisor: failed (sku_not_found)
+  supervisor -> human: started (sku_not_found)
+  supervisor -> human: queued (sku_not_found)
+Policy escalation
+{"reason": "return_ineligible_requires_review", "status": "human_review"}
+  supervisor -> returns: started (delegated)
+  returns -> supervisor: completed (tool_result)
+  supervisor -> human: started (return_ineligible_requires_review)
+  supervisor -> human: queued (return_ineligible_requires_review)
+Reopened DB: same-scope memory
+{"returns": {"age_days": 12, "eligible": true, "final_sale": false}, "status": "resolved"}
+  supervisor -> supervisor: memory (hit)
+  supervisor -> returns: started (delegated)
+  returns -> supervisor: completed (tool_result)
+Other scope: memory miss
+{"reason": "order_required", "status": "human_review"}
+  supervisor -> supervisor: memory (miss)
+  supervisor -> human: started (order_required)
+  supervisor -> human: queued (order_required)
+Pending human queue: alice = 2 | bob = 1
+DEMO EXIT CODE: 0
