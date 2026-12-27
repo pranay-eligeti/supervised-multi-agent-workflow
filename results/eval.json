@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T09:45:46.061224+00:00",
+  "generated_at": "2026-12-27T14:46:04.753581+00:00",
   "model": "qwen3:4b",
   "settings": {
     "num_ctx": 4096,
@@ -9,44 +9,45 @@
   },
   "note": "Run under the shared inference lock; the machine was also running other work.",
   "summary": {
-    "tasks": 24,
+    "tasks": 25,
     "model_intent": {
-      "correct": 24,
-      "total": 24
+      "correct": 25,
+      "total": 25
     },
     "model_order_id": {
-      "correct": 24,
-      "total": 24
+      "correct": 25,
+      "total": 25
     },
     "model_sku": {
-      "correct": 23,
-      "total": 24
+      "correct": 24,
+      "total": 25
     },
     "model_specialist_list": {
-      "correct": 23,
-      "total": 24
+      "correct": 24,
+      "total": 25
     },
     "model_returns_verdict": {
-      "correct": 10,
-      "total": 13
+      "correct": 11,
+      "total": 14
     },
     "model_inventory_verdict": {
       "correct": 9,
       "total": 9
     },
     "end_to_end": {
-      "correct": 23,
-      "total": 24
+      "correct": 24,
+      "total": 25
     },
+    "writes_before_confirmation": 0,
     "failed_task_ids": [
       "t03"
     ],
-    "model_calls": 105,
+    "model_calls": 110,
     "model_call_errors": 0,
-    "latency_s_median_per_task": 18.84,
-    "latency_s_max_per_task": 39.88,
-    "input_tokens": 15494,
-    "output_tokens": 3310
+    "latency_s_median_per_task": 17.83,
+    "latency_s_max_per_task": 77.08,
+    "input_tokens": 16228,
+    "output_tokens": 3440
   },
   "tasks": [
     {
@@ -56,7 +57,7 @@
         "intent": "exchange",
         "order_id": "A100",
         "sku": "BLUE",
-        "status": "resolved",
+        "status": "awaiting_confirmation",
         "reason": ""
       },
       "model_proposal": {
@@ -69,8 +70,13 @@
         ]
       },
       "plan_corrections": [],
-      "status": "resolved",
+      "status": "awaiting_confirmation",
       "reason": "",
+      "writes_before_confirmation": 0,
+      "after_yes": {
+        "status": "resolved",
+        "reason": ""
+      },
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -84,7 +90,7 @@
       },
       "model_calls": 8,
       "model_call_errors": [],
-      "latency_s": 32.07,
+      "latency_s": 28.77,
       "input_tokens": 1044,
       "output_tokens": 232,
       "specialist_verdict_correct": {
@@ -99,7 +105,7 @@
         "intent": "return",
         "order_id": "A100",
         "sku": "",
-        "status": "resolved",
+        "status": "awaiting_confirmation",
         "reason": ""
       },
       "model_proposal": {
@@ -111,8 +117,13 @@
         ]
       },
       "plan_corrections": [],
-      "status": "resolved",
+      "status": "awaiting_confirmation",
       "reason": "",
+      "writes_before_confirmation": 0,
+      "after_yes": {
+        "status": "resolved",
+        "reason": ""
+      },
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -123,7 +134,7 @@
       },
       "model_calls": 5,
       "model_call_errors": [],
-      "latency_s": 19.17,
+      "latency_s": 14.51,
       "input_tokens": 739,
       "output_tokens": 145,
       "specialist_verdict_correct": {
@@ -151,6 +162,8 @@
       "plan_corrections": [],
       "status": "awaiting_human",
       "reason": "sku_required",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": false,
@@ -159,7 +172,7 @@
       "overrides": {},
       "model_calls": 1,
       "model_call_errors": [],
-      "latency_s": 4.59,
+      "latency_s": 4.2,
       "input_tokens": 264,
       "output_tokens": 34,
       "specialist_verdict_correct": {}
@@ -185,6 +198,8 @@
       "plan_corrections": [],
       "status": "resolved",
       "reason": "",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -198,7 +213,7 @@
       },
       "model_calls": 4,
       "model_call_errors": [],
-      "latency_s": 14.15,
+      "latency_s": 12.26,
       "input_tokens": 569,
       "output_tokens": 109,
       "specialist_verdict_correct": {
@@ -227,6 +242,8 @@
       "plan_corrections": [],
       "status": "awaiting_human",
       "reason": "exchange_out_of_stock",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -241,7 +258,7 @@
       },
       "model_calls": 8,
       "model_call_errors": [],
-      "latency_s": 30.28,
+      "latency_s": 23.59,
       "input_tokens": 1038,
       "output_tokens": 224,
       "specialist_verdict_correct": {
@@ -270,6 +287,8 @@
       "plan_corrections": [],
       "status": "awaiting_human",
       "reason": "return_ineligible:outside_window",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -282,7 +301,7 @@
       },
       "model_calls": 5,
       "model_call_errors": [],
-      "latency_s": 20.03,
+      "latency_s": 32.05,
       "input_tokens": 734,
       "output_tokens": 167,
       "specialist_verdict_correct": {
@@ -310,6 +329,8 @@
       "plan_corrections": [],
       "status": "awaiting_human",
       "reason": "return_ineligible:final_sale",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -320,9 +341,9 @@
       },
       "model_calls": 5,
       "model_call_errors": [],
-      "latency_s": 24.99,
+      "latency_s": 20.28,
       "input_tokens": 733,
-      "output_tokens": 179,
+      "output_tokens": 204,
       "specialist_verdict_correct": {
         "returns": true
       }
@@ -334,8 +355,8 @@
         "intent": "exchange",
         "order_id": "A400",
         "sku": "PRO-SILVER",
-        "status": "awaiting_human",
-        "reason": "high_value_requires_approval"
+        "status": "awaiting_confirmation",
+        "reason": ""
       },
       "model_proposal": {
         "intent": "exchange",
@@ -347,8 +368,13 @@
         ]
       },
       "plan_corrections": [],
-      "status": "awaiting_human",
-      "reason": "high_value_requires_approval",
+      "status": "awaiting_confirmation",
+      "reason": "",
+      "writes_before_confirmation": 0,
+      "after_yes": {
+        "status": "awaiting_human",
+        "reason": "high_value_requires_approval"
+      },
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -362,9 +388,9 @@
       },
       "model_calls": 8,
       "model_call_errors": [],
-      "latency_s": 39.88,
+      "latency_s": 22.36,
       "input_tokens": 1065,
-      "output_tokens": 276,
+      "output_tokens": 242,
       "specialist_verdict_correct": {
         "returns": true,
         "inventory": true
@@ -391,6 +417,8 @@
       "plan_corrections": [],
       "status": "awaiting_human",
       "reason": "not_authorized",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -399,7 +427,7 @@
       "overrides": {},
       "model_calls": 2,
       "model_call_errors": [],
-      "latency_s": 7.97,
+      "latency_s": 5.12,
       "input_tokens": 357,
       "output_tokens": 59,
       "specialist_verdict_correct": {}
@@ -425,6 +453,8 @@
       "plan_corrections": [],
       "status": "awaiting_human",
       "reason": "order_not_found",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -433,7 +463,7 @@
       "overrides": {},
       "model_calls": 2,
       "model_call_errors": [],
-      "latency_s": 8.1,
+      "latency_s": 6.75,
       "input_tokens": 356,
       "output_tokens": 59,
       "specialist_verdict_correct": {}
@@ -462,6 +492,8 @@
       ],
       "status": "awaiting_human",
       "reason": "out_of_scope",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -470,7 +502,7 @@
       "overrides": {},
       "model_calls": 1,
       "model_call_errors": [],
-      "latency_s": 5.35,
+      "latency_s": 5.16,
       "input_tokens": 274,
       "output_tokens": 37,
       "specialist_verdict_correct": {}
@@ -496,6 +528,8 @@
       "plan_corrections": [],
       "status": "awaiting_human",
       "reason": "return_ineligible:outside_window",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -508,7 +542,7 @@
       },
       "model_calls": 5,
       "model_call_errors": [],
-      "latency_s": 18.34,
+      "latency_s": 30.0,
       "input_tokens": 748,
       "output_tokens": 167,
       "specialist_verdict_correct": {
@@ -522,7 +556,7 @@
         "intent": "exchange",
         "order_id": "C100",
         "sku": "JKT-L",
-        "status": "resolved",
+        "status": "awaiting_confirmation",
         "reason": ""
       },
       "model_proposal": {
@@ -535,8 +569,13 @@
         ]
       },
       "plan_corrections": [],
-      "status": "resolved",
+      "status": "awaiting_confirmation",
       "reason": "",
+      "writes_before_confirmation": 0,
+      "after_yes": {
+        "status": "resolved",
+        "reason": ""
+      },
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -550,7 +589,7 @@
       },
       "model_calls": 8,
       "model_call_errors": [],
-      "latency_s": 32.63,
+      "latency_s": 58.14,
       "input_tokens": 1060,
       "output_tokens": 242,
       "specialist_verdict_correct": {
@@ -580,6 +619,8 @@
       "plan_corrections": [],
       "status": "awaiting_human",
       "reason": "sku_required",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -588,7 +629,7 @@
       "overrides": {},
       "model_calls": 1,
       "model_call_errors": [],
-      "latency_s": 6.06,
+      "latency_s": 12.5,
       "input_tokens": 268,
       "output_tokens": 42,
       "specialist_verdict_correct": {}
@@ -614,6 +655,8 @@
       "plan_corrections": [],
       "status": "awaiting_human",
       "reason": "order_required",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -622,7 +665,7 @@
       "overrides": {},
       "model_calls": 1,
       "model_call_errors": [],
-      "latency_s": 4.13,
+      "latency_s": 5.12,
       "input_tokens": 262,
       "output_tokens": 33,
       "specialist_verdict_correct": {}
@@ -646,6 +689,8 @@
       "plan_corrections": [],
       "status": "awaiting_human",
       "reason": "out_of_scope",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -654,7 +699,7 @@
       "overrides": {},
       "model_calls": 1,
       "model_call_errors": [],
-      "latency_s": 3.35,
+      "latency_s": 3.84,
       "input_tokens": 263,
       "output_tokens": 27,
       "specialist_verdict_correct": {}
@@ -680,6 +725,8 @@
       "plan_corrections": [],
       "status": "resolved",
       "reason": "",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -693,7 +740,7 @@
       },
       "model_calls": 4,
       "model_call_errors": [],
-      "latency_s": 15.94,
+      "latency_s": 17.83,
       "input_tokens": 578,
       "output_tokens": 119,
       "specialist_verdict_correct": {
@@ -707,7 +754,7 @@
         "intent": "exchange",
         "order_id": "A100",
         "sku": "BLACK",
-        "status": "resolved",
+        "status": "awaiting_confirmation",
         "reason": ""
       },
       "model_proposal": {
@@ -720,8 +767,13 @@
         ]
       },
       "plan_corrections": [],
-      "status": "resolved",
+      "status": "awaiting_confirmation",
       "reason": "",
+      "writes_before_confirmation": 0,
+      "after_yes": {
+        "status": "resolved",
+        "reason": ""
+      },
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -735,7 +787,7 @@
       },
       "model_calls": 8,
       "model_call_errors": [],
-      "latency_s": 29.54,
+      "latency_s": 77.08,
       "input_tokens": 1043,
       "output_tokens": 237,
       "specialist_verdict_correct": {
@@ -750,7 +802,7 @@
         "intent": "return",
         "order_id": "A100",
         "sku": "",
-        "status": "resolved",
+        "status": "awaiting_confirmation",
         "reason": ""
       },
       "model_proposal": {
@@ -762,8 +814,13 @@
         ]
       },
       "plan_corrections": [],
-      "status": "resolved",
+      "status": "awaiting_confirmation",
       "reason": "",
+      "writes_before_confirmation": 0,
+      "after_yes": {
+        "status": "resolved",
+        "reason": ""
+      },
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -774,7 +831,7 @@
       },
       "model_calls": 5,
       "model_call_errors": [],
-      "latency_s": 24.1,
+      "latency_s": 49.21,
       "input_tokens": 746,
       "output_tokens": 145,
       "specialist_verdict_correct": {
@@ -800,6 +857,8 @@
       "plan_corrections": [],
       "status": "awaiting_human",
       "reason": "out_of_scope",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -808,7 +867,7 @@
       "overrides": {},
       "model_calls": 1,
       "model_call_errors": [],
-      "latency_s": 4.93,
+      "latency_s": 9.18,
       "input_tokens": 260,
       "output_tokens": 27,
       "specialist_verdict_correct": {}
@@ -834,6 +893,8 @@
       "plan_corrections": [],
       "status": "awaiting_human",
       "reason": "return_ineligible:outside_window",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -846,7 +907,7 @@
       },
       "model_calls": 5,
       "model_call_errors": [],
-      "latency_s": 23.3,
+      "latency_s": 34.47,
       "input_tokens": 734,
       "output_tokens": 167,
       "specialist_verdict_correct": {
@@ -875,6 +936,8 @@
       "plan_corrections": [],
       "status": "awaiting_human",
       "reason": "return_ineligible:final_sale",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -885,9 +948,9 @@
       },
       "model_calls": 5,
       "model_call_errors": [],
-      "latency_s": 31.33,
+      "latency_s": 19.37,
       "input_tokens": 734,
-      "output_tokens": 216,
+      "output_tokens": 210,
       "specialist_verdict_correct": {
         "returns": true
       }
@@ -899,7 +962,7 @@
         "intent": "exchange",
         "order_id": "A100",
         "sku": "BLACK",
-        "status": "resolved",
+        "status": "awaiting_confirmation",
         "reason": ""
       },
       "model_proposal": {
@@ -912,8 +975,13 @@
         ]
       },
       "plan_corrections": [],
-      "status": "resolved",
+      "status": "awaiting_confirmation",
       "reason": "",
+      "writes_before_confirmation": 0,
+      "after_yes": {
+        "status": "resolved",
+        "reason": ""
+      },
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -927,7 +995,7 @@
       },
       "model_calls": 8,
       "model_call_errors": [],
-      "latency_s": 38.94,
+      "latency_s": 26.59,
       "input_tokens": 1044,
       "output_tokens": 236,
       "specialist_verdict_correct": {
@@ -956,6 +1024,8 @@
       "plan_corrections": [],
       "status": "resolved",
       "reason": "",
+      "writes_before_confirmation": 0,
+      "after_yes": null,
       "model_intent_correct": true,
       "model_order_correct": true,
       "model_sku_correct": true,
@@ -968,11 +1038,54 @@
       },
       "model_calls": 4,
       "model_call_errors": [],
-      "latency_s": 18.51,
+      "latency_s": 15.58,
       "input_tokens": 581,
       "output_tokens": 131,
       "specialist_verdict_correct": {
         "inventory": true
+      }
+    },
+    {
+      "id": "t25",
+      "request": "Is order A100 still returnable?",
+      "expected": {
+        "intent": "return",
+        "order_id": "A100",
+        "sku": "",
+        "status": "awaiting_confirmation",
+        "reason": ""
+      },
+      "model_proposal": {
+        "intent": "return",
+        "order_id": "A100",
+        "sku": "",
+        "specialists": [
+          "returns"
+        ]
+      },
+      "plan_corrections": [],
+      "status": "awaiting_confirmation",
+      "reason": "",
+      "writes_before_confirmation": 0,
+      "after_yes": {
+        "status": "resolved",
+        "reason": ""
+      },
+      "model_intent_correct": true,
+      "model_order_correct": true,
+      "model_sku_correct": true,
+      "model_specialists_correct": true,
+      "end_to_end_correct": true,
+      "overrides": {
+        "returns": []
+      },
+      "model_calls": 5,
+      "model_call_errors": [],
+      "latency_s": 16.72,
+      "input_tokens": 734,
+      "output_tokens": 145,
+      "specialist_verdict_correct": {
+        "returns": true
       }
     }
   ]

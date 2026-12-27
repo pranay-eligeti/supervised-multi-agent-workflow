@@ -1,7 +1,8 @@
 """Run the fixed task set against the real local model and write results/eval.json.
 
 Each task runs on a fresh in-memory database. "Model" metrics describe the raw
-model proposal; "end_to_end" describes the outcome after code checks.
+model proposal; "end_to_end" describes the outcome after code checks: the state
+after submitting and, where the customer is asked to confirm, after "yes".
 """
 import json
 import statistics
@@ -20,6 +21,13 @@ def run_task(task, llm):
     with closing(connect(":memory:")) as db:
         flow = Workflow(db, llm)
         done = flow.handle("C1", task["request"])
+        writes = sum(db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+                     for t in ("rmas", "reservations"))
+        after_yes = None
+        if done["status"] == "awaiting_confirmation":
+            final = flow.confirm(done["task_id"], "C1", "yes")
+            after_yes = {"status": final["status"],
+                         "reason": final["outcome"].get("reason", "")}
         trail = flow.trail(done["task_id"])
     proposed = next((e["payload"] for e in trail if e["phase"] == "proposed"), None)
     corrections = next((e["payload"]["corrections"] for e in trail
@@ -30,12 +38,14 @@ def run_task(task, llm):
            "expected": {k: task[k] for k in ("intent", "order_id", "sku", "status", "reason")},
            "model_proposal": proposed, "plan_corrections": corrections,
            "status": done["status"], "reason": reason,
+           "writes_before_confirmation": writes, "after_yes": after_yes,
            "model_intent_correct": bool(proposed) and proposed["intent"] == task["intent"],
            "model_order_correct": bool(proposed) and proposed["order_id"].upper() == task["order_id"],
            "model_sku_correct": bool(proposed) and proposed["sku"].upper() == task["sku"],
            "model_specialists_correct": bool(proposed)
            and proposed["specialists"] == REQUIRED[task["intent"]],
-           "end_to_end_correct": done["status"] == task["status"] and reason == task["reason"],
+           "end_to_end_correct": done["status"] == task["status"] and reason == task["reason"]
+           and after_yes == task.get("after_yes"),
            "overrides": {name: r["overrides"] for name, r in done["results"].items()},
            "model_calls": len(calls),
            "model_call_errors": [c["error"] for c in calls if c["error"]],
@@ -72,6 +82,7 @@ def summarize(rows):
         "model_inventory_verdict": rate(r["specialist_verdict_correct"]["inventory"] for r in rows
                                         if "inventory" in r["specialist_verdict_correct"]),
         "end_to_end": rate(r["end_to_end_correct"] for r in rows),
+        "writes_before_confirmation": sum(r["writes_before_confirmation"] for r in rows),
         "failed_task_ids": [r["id"] for r in rows if not r["end_to_end_correct"]],
         "model_calls": sum(r["model_calls"] for r in rows),
         "model_call_errors": sum(len(r["model_call_errors"]) for r in rows),

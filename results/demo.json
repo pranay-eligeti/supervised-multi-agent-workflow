@@ -1,8 +1,13 @@
 {
-  "generated_at": "2026-12-27T10:04:53.148599+00:00",
+  "generated_at": "2026-12-27T14:47:58.140497+00:00",
   "model": "qwen3:4b",
   "scenarios": {
     "both_specialists_success": {
+      "before_confirmation": {
+        "status": "awaiting_confirmation",
+        "reply": "Order A100 can be returned. Nothing has been changed yet. Reply yes to open the return and reserve one BLUE, or no.",
+        "writes": 0
+      },
       "request": "I want to swap the red headphones from order A100 for the blue ones",
       "status": "resolved",
       "outcome": {
@@ -43,7 +48,7 @@
             "quantity": 4,
             "available": true,
             "model_available": true,
-            "model_alternative": "BLUE-ALT"
+            "model_alternative": "BLUE-2024"
           },
           "tool_calls": [
             "check_stock"
@@ -101,7 +106,7 @@
             "order_id": "A100",
             "sku": "",
             "specialist": "returns",
-            "task_id": "fd05d533b158"
+            "task_id": "7256f0b97803"
           }
         },
         {
@@ -165,7 +170,7 @@
             "order_id": "",
             "sku": "BLUE",
             "specialist": "inventory",
-            "task_id": "fd05d533b158"
+            "task_id": "7256f0b97803"
           }
         },
         {
@@ -189,7 +194,7 @@
             "error": "",
             "facts": {
               "available": true,
-              "model_alternative": "BLUE-ALT",
+              "model_alternative": "BLUE-2024",
               "model_available": true,
               "product": "headphones",
               "quantity": 4,
@@ -204,6 +209,22 @@
               "check_stock"
             ]
           }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "customer",
+          "phase": "confirmation_requested",
+          "payload": {
+            "intent": "exchange",
+            "order_id": "A100",
+            "sku": "BLUE"
+          }
+        },
+        {
+          "sender": "customer",
+          "recipient": "supervisor",
+          "phase": "confirmed",
+          "payload": {}
         },
         {
           "sender": "supervisor",
@@ -228,11 +249,169 @@
         }
       ]
     },
+    "question_is_not_a_return": {
+      "before_confirmation": {
+        "status": "awaiting_confirmation",
+        "reply": "Order A100 can be returned. Nothing has been changed yet. Reply yes to open the return, or no.",
+        "writes": 0
+      },
+      "writes_at_end": 0,
+      "request": "Is order A100 still returnable?",
+      "status": "closed",
+      "outcome": {
+        "reply": "Nothing was changed."
+      },
+      "specialists": {
+        "returns": {
+          "specialist": "returns",
+          "status": "ok",
+          "facts": {
+            "order_id": "A100",
+            "sku": "RED",
+            "price": 59.0,
+            "age_days": 12,
+            "final_sale": false,
+            "product": "headphones",
+            "eligible": true,
+            "reason": "within_window",
+            "model_eligible": true
+          },
+          "tool_calls": [
+            "get_order",
+            "get_return_policy"
+          ],
+          "overrides": [],
+          "error": ""
+        }
+      },
+      "trail": [
+        {
+          "sender": "customer",
+          "recipient": "supervisor",
+          "phase": "received",
+          "payload": {}
+        },
+        {
+          "sender": "supervisor_model",
+          "recipient": "supervisor",
+          "phase": "proposed",
+          "payload": {
+            "intent": "return",
+            "order_id": "A100",
+            "sku": "",
+            "specialists": [
+              "returns"
+            ]
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "supervisor",
+          "phase": "plan_checked",
+          "payload": {
+            "corrections": [],
+            "plan": {
+              "intent": "return",
+              "order_id": "A100",
+              "sku": "",
+              "specialists": [
+                "returns"
+              ]
+            }
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "returns",
+          "phase": "handoff",
+          "payload": {
+            "objective": "Check whether this order can be returned.",
+            "order_id": "A100",
+            "sku": "",
+            "specialist": "returns",
+            "task_id": "3d0a0de01563"
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "tool:get_order",
+          "phase": "completed",
+          "payload": {
+            "result": {
+              "age_days": 12,
+              "final_sale": false,
+              "order_id": "A100",
+              "price": 59.0,
+              "product": "headphones",
+              "sku": "RED"
+            }
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "tool:get_return_policy",
+          "phase": "completed",
+          "payload": {
+            "result": {
+              "final_sale_returnable": false,
+              "window_days": 30
+            }
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "supervisor",
+          "phase": "result",
+          "payload": {
+            "error": "",
+            "facts": {
+              "age_days": 12,
+              "eligible": true,
+              "final_sale": false,
+              "model_eligible": true,
+              "order_id": "A100",
+              "price": 59.0,
+              "product": "headphones",
+              "reason": "within_window",
+              "sku": "RED"
+            },
+            "overrides": [],
+            "specialist": "returns",
+            "status": "ok",
+            "tool_calls": [
+              "get_order",
+              "get_return_policy"
+            ]
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "customer",
+          "phase": "confirmation_requested",
+          "payload": {
+            "intent": "return",
+            "order_id": "A100",
+            "sku": ""
+          }
+        },
+        {
+          "sender": "customer",
+          "recipient": "supervisor",
+          "phase": "declined",
+          "payload": {}
+        }
+      ]
+    },
     "failed_specialist_call_recovered": {
       "injected_faults": [
         "llm_inventory",
         "tool_check_stock"
       ],
+      "before_confirmation": {
+        "status": "awaiting_confirmation",
+        "reply": "Order A100 can be returned. Nothing has been changed yet. Reply yes to open the return and reserve one BLUE, or no.",
+        "writes": 0
+      },
       "request": "I want to swap the red headphones from order A100 for the blue ones",
       "status": "resolved",
       "outcome": {
@@ -331,7 +510,7 @@
             "order_id": "A100",
             "sku": "",
             "specialist": "returns",
-            "task_id": "cea5f50c1b95"
+            "task_id": "5a5c4b0b2323"
           }
         },
         {
@@ -395,7 +574,7 @@
             "order_id": "",
             "sku": "BLUE",
             "specialist": "inventory",
-            "task_id": "cea5f50c1b95"
+            "task_id": "5a5c4b0b2323"
           }
         },
         {
@@ -452,6 +631,22 @@
               "check_stock"
             ]
           }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "customer",
+          "phase": "confirmation_requested",
+          "payload": {
+            "intent": "exchange",
+            "order_id": "A100",
+            "sku": "BLUE"
+          }
+        },
+        {
+          "sender": "customer",
+          "recipient": "supervisor",
+          "phase": "confirmed",
+          "payload": {}
         },
         {
           "sender": "supervisor",
@@ -482,7 +677,12 @@
         "llm_returns",
         "llm_returns"
       ],
-      "request": "Can I send back order A100?",
+      "before_confirmation": {
+        "status": "awaiting_confirmation",
+        "reply": "Order A100 can be returned. Nothing has been changed yet. Reply yes to open the return, or no.",
+        "writes": 0
+      },
+      "request": "I want to send back order A100",
       "status": "resolved",
       "outcome": {
         "reply": "Return RMA-A100 is open for order A100.",
@@ -524,7 +724,7 @@
           "phase": "proposed",
           "payload": {
             "intent": "return",
-            "order_id": "A10:00",
+            "order_id": "A100",
             "sku": "",
             "specialists": [
               "returns"
@@ -536,10 +736,7 @@
           "recipient": "supervisor",
           "phase": "plan_checked",
           "payload": {
-            "corrections": [
-              "ungrounded_order_id_dropped",
-              "order_id_recovered_from_text"
-            ],
+            "corrections": [],
             "plan": {
               "intent": "return",
               "order_id": "A100",
@@ -559,7 +756,7 @@
             "order_id": "A100",
             "sku": "",
             "specialist": "returns",
-            "task_id": "95deb06730d9"
+            "task_id": "23627bb8c5a1"
           }
         },
         {
@@ -630,6 +827,22 @@
         },
         {
           "sender": "supervisor",
+          "recipient": "customer",
+          "phase": "confirmation_requested",
+          "payload": {
+            "intent": "return",
+            "order_id": "A100",
+            "sku": ""
+          }
+        },
+        {
+          "sender": "customer",
+          "recipient": "supervisor",
+          "phase": "confirmed",
+          "payload": {}
+        },
+        {
+          "sender": "supervisor",
           "recipient": "store",
           "phase": "action_committed",
           "payload": {
@@ -650,6 +863,11 @@
       ]
     },
     "human_escalation_then_approval": {
+      "before_confirmation": {
+        "status": "awaiting_confirmation",
+        "reply": "Order A400 can be returned. Nothing has been changed yet. Reply yes to open the return and reserve one PRO-SILVER, or no. Because of its value, a support person also has to approve it.",
+        "writes": 0
+      },
       "before_review": {
         "status": "awaiting_human",
         "outcome": {
@@ -755,7 +973,7 @@
             "order_id": "A400",
             "sku": "",
             "specialist": "returns",
-            "task_id": "73c5bb980388"
+            "task_id": "50ebf88ba9c9"
           }
         },
         {
@@ -819,7 +1037,7 @@
             "order_id": "",
             "sku": "PRO-SILVER",
             "specialist": "inventory",
-            "task_id": "73c5bb980388"
+            "task_id": "50ebf88ba9c9"
           }
         },
         {
@@ -858,6 +1076,22 @@
               "check_stock"
             ]
           }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "customer",
+          "phase": "confirmation_requested",
+          "payload": {
+            "intent": "exchange",
+            "order_id": "A400",
+            "sku": "PRO-SILVER"
+          }
+        },
+        {
+          "sender": "customer",
+          "recipient": "supervisor",
+          "phase": "confirmed",
+          "payload": {}
         },
         {
           "sender": "supervisor",
@@ -900,6 +1134,10 @@
     },
     "crash_then_resume": {
       "status_after_crash": "returns_done",
+      "before_confirmation": {
+        "status": "awaiting_confirmation",
+        "writes": 0
+      },
       "request": "I want to swap the red headphones from order A100 for the blue ones",
       "status": "resolved",
       "outcome": {
@@ -998,7 +1236,7 @@
             "order_id": "A100",
             "sku": "",
             "specialist": "returns",
-            "task_id": "f8a1476c06d6"
+            "task_id": "791d0f1932d3"
           }
         },
         {
@@ -1062,7 +1300,7 @@
             "order_id": "",
             "sku": "BLUE",
             "specialist": "inventory",
-            "task_id": "f8a1476c06d6"
+            "task_id": "791d0f1932d3"
           }
         },
         {
@@ -1074,7 +1312,7 @@
             "order_id": "",
             "sku": "BLUE",
             "specialist": "inventory",
-            "task_id": "f8a1476c06d6"
+            "task_id": "791d0f1932d3"
           }
         },
         {
@@ -1113,6 +1351,22 @@
               "check_stock"
             ]
           }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "customer",
+          "phase": "confirmation_requested",
+          "payload": {
+            "intent": "exchange",
+            "order_id": "A100",
+            "sku": "BLUE"
+          }
+        },
+        {
+          "sender": "customer",
+          "recipient": "supervisor",
+          "phase": "confirmed",
+          "payload": {}
         },
         {
           "sender": "supervisor",
