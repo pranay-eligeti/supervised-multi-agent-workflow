@@ -1,0 +1,1141 @@
+{
+  "generated_at": "2026-12-27T10:04:53.148599+00:00",
+  "model": "qwen3:4b",
+  "scenarios": {
+    "both_specialists_success": {
+      "request": "I want to swap the red headphones from order A100 for the blue ones",
+      "status": "resolved",
+      "outcome": {
+        "reply": "Return RMA-A100 is open for order A100. One BLUE is reserved as the replacement.",
+        "action": {
+          "rma": "RMA-A100",
+          "reserved_sku": "BLUE"
+        }
+      },
+      "specialists": {
+        "returns": {
+          "specialist": "returns",
+          "status": "ok",
+          "facts": {
+            "order_id": "A100",
+            "sku": "RED",
+            "price": 59.0,
+            "age_days": 12,
+            "final_sale": false,
+            "product": "headphones",
+            "eligible": true,
+            "reason": "within_window",
+            "model_eligible": true
+          },
+          "tool_calls": [
+            "get_order",
+            "get_return_policy"
+          ],
+          "overrides": [],
+          "error": ""
+        },
+        "inventory": {
+          "specialist": "inventory",
+          "status": "ok",
+          "facts": {
+            "sku": "BLUE",
+            "product": "headphones",
+            "quantity": 4,
+            "available": true,
+            "model_available": true,
+            "model_alternative": "BLUE-ALT"
+          },
+          "tool_calls": [
+            "check_stock"
+          ],
+          "overrides": [
+            "model_alternative_rejected"
+          ],
+          "error": ""
+        }
+      },
+      "trail": [
+        {
+          "sender": "customer",
+          "recipient": "supervisor",
+          "phase": "received",
+          "payload": {}
+        },
+        {
+          "sender": "supervisor_model",
+          "recipient": "supervisor",
+          "phase": "proposed",
+          "payload": {
+            "intent": "exchange",
+            "order_id": "A100",
+            "sku": "BLUE",
+            "specialists": [
+              "returns",
+              "inventory"
+            ]
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "supervisor",
+          "phase": "plan_checked",
+          "payload": {
+            "corrections": [],
+            "plan": {
+              "intent": "exchange",
+              "order_id": "A100",
+              "sku": "BLUE",
+              "specialists": [
+                "returns",
+                "inventory"
+              ]
+            }
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "returns",
+          "phase": "handoff",
+          "payload": {
+            "objective": "Check whether this order can be returned.",
+            "order_id": "A100",
+            "sku": "",
+            "specialist": "returns",
+            "task_id": "fd05d533b158"
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "tool:get_order",
+          "phase": "completed",
+          "payload": {
+            "result": {
+              "age_days": 12,
+              "final_sale": false,
+              "order_id": "A100",
+              "price": 59.0,
+              "product": "headphones",
+              "sku": "RED"
+            }
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "tool:get_return_policy",
+          "phase": "completed",
+          "payload": {
+            "result": {
+              "final_sale_returnable": false,
+              "window_days": 30
+            }
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "supervisor",
+          "phase": "result",
+          "payload": {
+            "error": "",
+            "facts": {
+              "age_days": 12,
+              "eligible": true,
+              "final_sale": false,
+              "model_eligible": true,
+              "order_id": "A100",
+              "price": 59.0,
+              "product": "headphones",
+              "reason": "within_window",
+              "sku": "RED"
+            },
+            "overrides": [],
+            "specialist": "returns",
+            "status": "ok",
+            "tool_calls": [
+              "get_order",
+              "get_return_policy"
+            ]
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "inventory",
+          "phase": "handoff",
+          "payload": {
+            "objective": "Check whether this SKU is in stock.",
+            "order_id": "",
+            "sku": "BLUE",
+            "specialist": "inventory",
+            "task_id": "fd05d533b158"
+          }
+        },
+        {
+          "sender": "inventory",
+          "recipient": "tool:check_stock",
+          "phase": "completed",
+          "payload": {
+            "result": {
+              "available": true,
+              "product": "headphones",
+              "quantity": 4,
+              "sku": "BLUE"
+            }
+          }
+        },
+        {
+          "sender": "inventory",
+          "recipient": "supervisor",
+          "phase": "result",
+          "payload": {
+            "error": "",
+            "facts": {
+              "available": true,
+              "model_alternative": "BLUE-ALT",
+              "model_available": true,
+              "product": "headphones",
+              "quantity": 4,
+              "sku": "BLUE"
+            },
+            "overrides": [
+              "model_alternative_rejected"
+            ],
+            "specialist": "inventory",
+            "status": "ok",
+            "tool_calls": [
+              "check_stock"
+            ]
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "store",
+          "phase": "action_committed",
+          "payload": {
+            "reserved_sku": "BLUE",
+            "rma": "RMA-A100"
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "customer",
+          "phase": "resolved",
+          "payload": {
+            "action": {
+              "reserved_sku": "BLUE",
+              "rma": "RMA-A100"
+            },
+            "reply": "Return RMA-A100 is open for order A100. One BLUE is reserved as the replacement."
+          }
+        }
+      ]
+    },
+    "failed_specialist_call_recovered": {
+      "injected_faults": [
+        "llm_inventory",
+        "tool_check_stock"
+      ],
+      "request": "I want to swap the red headphones from order A100 for the blue ones",
+      "status": "resolved",
+      "outcome": {
+        "reply": "Return RMA-A100 is open for order A100. One BLUE is reserved as the replacement.",
+        "action": {
+          "rma": "RMA-A100",
+          "reserved_sku": "BLUE"
+        }
+      },
+      "specialists": {
+        "returns": {
+          "specialist": "returns",
+          "status": "ok",
+          "facts": {
+            "order_id": "A100",
+            "sku": "RED",
+            "price": 59.0,
+            "age_days": 12,
+            "final_sale": false,
+            "product": "headphones",
+            "eligible": true,
+            "reason": "within_window",
+            "model_eligible": true
+          },
+          "tool_calls": [
+            "get_order",
+            "get_return_policy"
+          ],
+          "overrides": [],
+          "error": ""
+        },
+        "inventory": {
+          "specialist": "inventory",
+          "status": "ok",
+          "facts": {
+            "sku": "BLUE",
+            "product": "headphones",
+            "quantity": 4,
+            "available": true,
+            "model_available": true,
+            "model_alternative": "BLUE-ALT"
+          },
+          "tool_calls": [
+            "check_stock"
+          ],
+          "overrides": [
+            "model_alternative_rejected"
+          ],
+          "error": ""
+        }
+      },
+      "trail": [
+        {
+          "sender": "customer",
+          "recipient": "supervisor",
+          "phase": "received",
+          "payload": {}
+        },
+        {
+          "sender": "supervisor_model",
+          "recipient": "supervisor",
+          "phase": "proposed",
+          "payload": {
+            "intent": "exchange",
+            "order_id": "A100",
+            "sku": "BLUE",
+            "specialists": [
+              "returns",
+              "inventory"
+            ]
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "supervisor",
+          "phase": "plan_checked",
+          "payload": {
+            "corrections": [],
+            "plan": {
+              "intent": "exchange",
+              "order_id": "A100",
+              "sku": "BLUE",
+              "specialists": [
+                "returns",
+                "inventory"
+              ]
+            }
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "returns",
+          "phase": "handoff",
+          "payload": {
+            "objective": "Check whether this order can be returned.",
+            "order_id": "A100",
+            "sku": "",
+            "specialist": "returns",
+            "task_id": "cea5f50c1b95"
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "tool:get_order",
+          "phase": "completed",
+          "payload": {
+            "result": {
+              "age_days": 12,
+              "final_sale": false,
+              "order_id": "A100",
+              "price": 59.0,
+              "product": "headphones",
+              "sku": "RED"
+            }
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "tool:get_return_policy",
+          "phase": "completed",
+          "payload": {
+            "result": {
+              "final_sale_returnable": false,
+              "window_days": 30
+            }
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "supervisor",
+          "phase": "result",
+          "payload": {
+            "error": "",
+            "facts": {
+              "age_days": 12,
+              "eligible": true,
+              "final_sale": false,
+              "model_eligible": true,
+              "order_id": "A100",
+              "price": 59.0,
+              "product": "headphones",
+              "reason": "within_window",
+              "sku": "RED"
+            },
+            "overrides": [],
+            "specialist": "returns",
+            "status": "ok",
+            "tool_calls": [
+              "get_order",
+              "get_return_policy"
+            ]
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "inventory",
+          "phase": "handoff",
+          "payload": {
+            "objective": "Check whether this SKU is in stock.",
+            "order_id": "",
+            "sku": "BLUE",
+            "specialist": "inventory",
+            "task_id": "cea5f50c1b95"
+          }
+        },
+        {
+          "sender": "inventory",
+          "recipient": "supervisor",
+          "phase": "retry",
+          "payload": {
+            "attempt": 1,
+            "error": "injected_fault"
+          }
+        },
+        {
+          "sender": "inventory",
+          "recipient": "tool:check_stock",
+          "phase": "retry",
+          "payload": {
+            "attempt": 1,
+            "error": "injected_fault"
+          }
+        },
+        {
+          "sender": "inventory",
+          "recipient": "tool:check_stock",
+          "phase": "completed",
+          "payload": {
+            "result": {
+              "available": true,
+              "product": "headphones",
+              "quantity": 4,
+              "sku": "BLUE"
+            }
+          }
+        },
+        {
+          "sender": "inventory",
+          "recipient": "supervisor",
+          "phase": "result",
+          "payload": {
+            "error": "",
+            "facts": {
+              "available": true,
+              "model_alternative": "BLUE-ALT",
+              "model_available": true,
+              "product": "headphones",
+              "quantity": 4,
+              "sku": "BLUE"
+            },
+            "overrides": [
+              "model_alternative_rejected"
+            ],
+            "specialist": "inventory",
+            "status": "ok",
+            "tool_calls": [
+              "check_stock"
+            ]
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "store",
+          "phase": "action_committed",
+          "payload": {
+            "reserved_sku": "BLUE",
+            "rma": "RMA-A100"
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "customer",
+          "phase": "resolved",
+          "payload": {
+            "action": {
+              "reserved_sku": "BLUE",
+              "rma": "RMA-A100"
+            },
+            "reply": "Return RMA-A100 is open for order A100. One BLUE is reserved as the replacement."
+          }
+        }
+      ]
+    },
+    "specialist_model_down_deterministic_fallback": {
+      "injected_faults": [
+        "llm_returns",
+        "llm_returns",
+        "llm_returns"
+      ],
+      "request": "Can I send back order A100?",
+      "status": "resolved",
+      "outcome": {
+        "reply": "Return RMA-A100 is open for order A100.",
+        "action": {
+          "rma": "RMA-A100"
+        }
+      },
+      "specialists": {
+        "returns": {
+          "specialist": "returns",
+          "status": "degraded",
+          "facts": {
+            "order_id": "A100",
+            "sku": "RED",
+            "price": 59.0,
+            "age_days": 12,
+            "final_sale": false,
+            "product": "headphones",
+            "eligible": true,
+            "reason": "within_window"
+          },
+          "tool_calls": [
+            "get_order"
+          ],
+          "overrides": [],
+          "error": "model_unavailable"
+        }
+      },
+      "trail": [
+        {
+          "sender": "customer",
+          "recipient": "supervisor",
+          "phase": "received",
+          "payload": {}
+        },
+        {
+          "sender": "supervisor_model",
+          "recipient": "supervisor",
+          "phase": "proposed",
+          "payload": {
+            "intent": "return",
+            "order_id": "A10:00",
+            "sku": "",
+            "specialists": [
+              "returns"
+            ]
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "supervisor",
+          "phase": "plan_checked",
+          "payload": {
+            "corrections": [
+              "ungrounded_order_id_dropped",
+              "order_id_recovered_from_text"
+            ],
+            "plan": {
+              "intent": "return",
+              "order_id": "A100",
+              "sku": "",
+              "specialists": [
+                "returns"
+              ]
+            }
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "returns",
+          "phase": "handoff",
+          "payload": {
+            "objective": "Check whether this order can be returned.",
+            "order_id": "A100",
+            "sku": "",
+            "specialist": "returns",
+            "task_id": "95deb06730d9"
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "supervisor",
+          "phase": "retry",
+          "payload": {
+            "attempt": 1,
+            "error": "injected_fault"
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "supervisor",
+          "phase": "retry",
+          "payload": {
+            "attempt": 2,
+            "error": "injected_fault"
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "supervisor",
+          "phase": "failed",
+          "payload": {
+            "attempt": 3,
+            "error": "injected_fault"
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "tool:get_order",
+          "phase": "completed",
+          "payload": {
+            "result": {
+              "age_days": 12,
+              "final_sale": false,
+              "order_id": "A100",
+              "price": 59.0,
+              "product": "headphones",
+              "sku": "RED"
+            }
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "supervisor",
+          "phase": "result",
+          "payload": {
+            "error": "model_unavailable",
+            "facts": {
+              "age_days": 12,
+              "eligible": true,
+              "final_sale": false,
+              "order_id": "A100",
+              "price": 59.0,
+              "product": "headphones",
+              "reason": "within_window",
+              "sku": "RED"
+            },
+            "overrides": [],
+            "specialist": "returns",
+            "status": "degraded",
+            "tool_calls": [
+              "get_order"
+            ]
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "store",
+          "phase": "action_committed",
+          "payload": {
+            "rma": "RMA-A100"
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "customer",
+          "phase": "resolved",
+          "payload": {
+            "action": {
+              "rma": "RMA-A100"
+            },
+            "reply": "Return RMA-A100 is open for order A100."
+          }
+        }
+      ]
+    },
+    "human_escalation_then_approval": {
+      "before_review": {
+        "status": "awaiting_human",
+        "outcome": {
+          "reason": "high_value_requires_approval",
+          "reply": "A support person needs to look at this request before anything changes."
+        }
+      },
+      "request": "Swap my pro headphones on order A400 for the silver ones",
+      "status": "resolved",
+      "outcome": {
+        "reply": "Return RMA-A400 is open for order A400. One PRO-SILVER is reserved as the replacement.",
+        "action": {
+          "rma": "RMA-A400",
+          "reserved_sku": "PRO-SILVER"
+        }
+      },
+      "specialists": {
+        "returns": {
+          "specialist": "returns",
+          "status": "ok",
+          "facts": {
+            "order_id": "A400",
+            "sku": "PRO-BLACK",
+            "price": 329.0,
+            "age_days": 5,
+            "final_sale": false,
+            "product": "pro-headphones",
+            "eligible": true,
+            "reason": "within_window",
+            "model_eligible": true
+          },
+          "tool_calls": [
+            "get_order",
+            "get_return_policy"
+          ],
+          "overrides": [],
+          "error": ""
+        },
+        "inventory": {
+          "specialist": "inventory",
+          "status": "ok",
+          "facts": {
+            "sku": "PRO-SILVER",
+            "product": "pro-headphones",
+            "quantity": 3,
+            "available": true,
+            "model_available": true,
+            "model_alternative": "pro-headphones"
+          },
+          "tool_calls": [
+            "check_stock"
+          ],
+          "overrides": [
+            "model_alternative_rejected"
+          ],
+          "error": ""
+        }
+      },
+      "trail": [
+        {
+          "sender": "customer",
+          "recipient": "supervisor",
+          "phase": "received",
+          "payload": {}
+        },
+        {
+          "sender": "supervisor_model",
+          "recipient": "supervisor",
+          "phase": "proposed",
+          "payload": {
+            "intent": "exchange",
+            "order_id": "A400",
+            "sku": "PRO-SILVER",
+            "specialists": [
+              "returns",
+              "inventory"
+            ]
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "supervisor",
+          "phase": "plan_checked",
+          "payload": {
+            "corrections": [],
+            "plan": {
+              "intent": "exchange",
+              "order_id": "A400",
+              "sku": "PRO-SILVER",
+              "specialists": [
+                "returns",
+                "inventory"
+              ]
+            }
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "returns",
+          "phase": "handoff",
+          "payload": {
+            "objective": "Check whether this order can be returned.",
+            "order_id": "A400",
+            "sku": "",
+            "specialist": "returns",
+            "task_id": "73c5bb980388"
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "tool:get_order",
+          "phase": "completed",
+          "payload": {
+            "result": {
+              "age_days": 5,
+              "final_sale": false,
+              "order_id": "A400",
+              "price": 329.0,
+              "product": "pro-headphones",
+              "sku": "PRO-BLACK"
+            }
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "tool:get_return_policy",
+          "phase": "completed",
+          "payload": {
+            "result": {
+              "final_sale_returnable": false,
+              "window_days": 30
+            }
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "supervisor",
+          "phase": "result",
+          "payload": {
+            "error": "",
+            "facts": {
+              "age_days": 5,
+              "eligible": true,
+              "final_sale": false,
+              "model_eligible": true,
+              "order_id": "A400",
+              "price": 329.0,
+              "product": "pro-headphones",
+              "reason": "within_window",
+              "sku": "PRO-BLACK"
+            },
+            "overrides": [],
+            "specialist": "returns",
+            "status": "ok",
+            "tool_calls": [
+              "get_order",
+              "get_return_policy"
+            ]
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "inventory",
+          "phase": "handoff",
+          "payload": {
+            "objective": "Check whether this SKU is in stock.",
+            "order_id": "",
+            "sku": "PRO-SILVER",
+            "specialist": "inventory",
+            "task_id": "73c5bb980388"
+          }
+        },
+        {
+          "sender": "inventory",
+          "recipient": "tool:check_stock",
+          "phase": "completed",
+          "payload": {
+            "result": {
+              "available": true,
+              "product": "pro-headphones",
+              "quantity": 3,
+              "sku": "PRO-SILVER"
+            }
+          }
+        },
+        {
+          "sender": "inventory",
+          "recipient": "supervisor",
+          "phase": "result",
+          "payload": {
+            "error": "",
+            "facts": {
+              "available": true,
+              "model_alternative": "pro-headphones",
+              "model_available": true,
+              "product": "pro-headphones",
+              "quantity": 3,
+              "sku": "PRO-SILVER"
+            },
+            "overrides": [
+              "model_alternative_rejected"
+            ],
+            "specialist": "inventory",
+            "status": "ok",
+            "tool_calls": [
+              "check_stock"
+            ]
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "human",
+          "phase": "escalated",
+          "payload": {
+            "reason": "high_value_requires_approval"
+          }
+        },
+        {
+          "sender": "human:reviewer-1",
+          "recipient": "supervisor",
+          "phase": "approved",
+          "payload": {
+            "reason": "high_value_requires_approval"
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "store",
+          "phase": "action_committed",
+          "payload": {
+            "reserved_sku": "PRO-SILVER",
+            "rma": "RMA-A400"
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "customer",
+          "phase": "resolved",
+          "payload": {
+            "action": {
+              "reserved_sku": "PRO-SILVER",
+              "rma": "RMA-A400"
+            },
+            "reply": "Return RMA-A400 is open for order A400. One PRO-SILVER is reserved as the replacement."
+          }
+        }
+      ]
+    },
+    "crash_then_resume": {
+      "status_after_crash": "returns_done",
+      "request": "I want to swap the red headphones from order A100 for the blue ones",
+      "status": "resolved",
+      "outcome": {
+        "reply": "Return RMA-A100 is open for order A100. One BLUE is reserved as the replacement.",
+        "action": {
+          "rma": "RMA-A100",
+          "reserved_sku": "BLUE"
+        }
+      },
+      "specialists": {
+        "returns": {
+          "specialist": "returns",
+          "status": "ok",
+          "facts": {
+            "order_id": "A100",
+            "sku": "RED",
+            "price": 59.0,
+            "age_days": 12,
+            "final_sale": false,
+            "product": "headphones",
+            "eligible": true,
+            "reason": "within_window",
+            "model_eligible": true
+          },
+          "tool_calls": [
+            "get_order",
+            "get_return_policy"
+          ],
+          "overrides": [],
+          "error": ""
+        },
+        "inventory": {
+          "specialist": "inventory",
+          "status": "ok",
+          "facts": {
+            "sku": "BLUE",
+            "product": "headphones",
+            "quantity": 4,
+            "available": true,
+            "model_available": true,
+            "model_alternative": "BLUE-ALT"
+          },
+          "tool_calls": [
+            "check_stock"
+          ],
+          "overrides": [
+            "model_alternative_rejected"
+          ],
+          "error": ""
+        }
+      },
+      "trail": [
+        {
+          "sender": "customer",
+          "recipient": "supervisor",
+          "phase": "received",
+          "payload": {}
+        },
+        {
+          "sender": "supervisor_model",
+          "recipient": "supervisor",
+          "phase": "proposed",
+          "payload": {
+            "intent": "exchange",
+            "order_id": "A100",
+            "sku": "BLUE",
+            "specialists": [
+              "returns",
+              "inventory"
+            ]
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "supervisor",
+          "phase": "plan_checked",
+          "payload": {
+            "corrections": [],
+            "plan": {
+              "intent": "exchange",
+              "order_id": "A100",
+              "sku": "BLUE",
+              "specialists": [
+                "returns",
+                "inventory"
+              ]
+            }
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "returns",
+          "phase": "handoff",
+          "payload": {
+            "objective": "Check whether this order can be returned.",
+            "order_id": "A100",
+            "sku": "",
+            "specialist": "returns",
+            "task_id": "f8a1476c06d6"
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "tool:get_order",
+          "phase": "completed",
+          "payload": {
+            "result": {
+              "age_days": 12,
+              "final_sale": false,
+              "order_id": "A100",
+              "price": 59.0,
+              "product": "headphones",
+              "sku": "RED"
+            }
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "tool:get_return_policy",
+          "phase": "completed",
+          "payload": {
+            "result": {
+              "final_sale_returnable": false,
+              "window_days": 30
+            }
+          }
+        },
+        {
+          "sender": "returns",
+          "recipient": "supervisor",
+          "phase": "result",
+          "payload": {
+            "error": "",
+            "facts": {
+              "age_days": 12,
+              "eligible": true,
+              "final_sale": false,
+              "model_eligible": true,
+              "order_id": "A100",
+              "price": 59.0,
+              "product": "headphones",
+              "reason": "within_window",
+              "sku": "RED"
+            },
+            "overrides": [],
+            "specialist": "returns",
+            "status": "ok",
+            "tool_calls": [
+              "get_order",
+              "get_return_policy"
+            ]
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "inventory",
+          "phase": "handoff",
+          "payload": {
+            "objective": "Check whether this SKU is in stock.",
+            "order_id": "",
+            "sku": "BLUE",
+            "specialist": "inventory",
+            "task_id": "f8a1476c06d6"
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "inventory",
+          "phase": "handoff",
+          "payload": {
+            "objective": "Check whether this SKU is in stock.",
+            "order_id": "",
+            "sku": "BLUE",
+            "specialist": "inventory",
+            "task_id": "f8a1476c06d6"
+          }
+        },
+        {
+          "sender": "inventory",
+          "recipient": "tool:check_stock",
+          "phase": "completed",
+          "payload": {
+            "result": {
+              "available": true,
+              "product": "headphones",
+              "quantity": 4,
+              "sku": "BLUE"
+            }
+          }
+        },
+        {
+          "sender": "inventory",
+          "recipient": "supervisor",
+          "phase": "result",
+          "payload": {
+            "error": "",
+            "facts": {
+              "available": true,
+              "model_alternative": "BLUE-ALT",
+              "model_available": true,
+              "product": "headphones",
+              "quantity": 4,
+              "sku": "BLUE"
+            },
+            "overrides": [
+              "model_alternative_rejected"
+            ],
+            "specialist": "inventory",
+            "status": "ok",
+            "tool_calls": [
+              "check_stock"
+            ]
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "store",
+          "phase": "action_committed",
+          "payload": {
+            "reserved_sku": "BLUE",
+            "rma": "RMA-A100"
+          }
+        },
+        {
+          "sender": "supervisor",
+          "recipient": "customer",
+          "phase": "resolved",
+          "payload": {
+            "action": {
+              "reserved_sku": "BLUE",
+              "rma": "RMA-A100"
+            },
+            "reply": "Return RMA-A100 is open for order A100. One BLUE is reserved as the replacement."
+          }
+        }
+      ]
+    }
+  }
+}
