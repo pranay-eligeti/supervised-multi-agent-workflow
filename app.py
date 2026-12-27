@@ -13,7 +13,8 @@ DB = os.environ.get("WORKFLOW_DB") or str(Path(__file__).with_name("runs") / "wo
 
 st.set_page_config(page_title="Supervised support agents", layout="wide")
 st.title("Supervised support agents")
-st.caption("Synthetic shop data. The local model proposes; code checks policy and writes.")
+st.caption("Synthetic shop data. The local model proposes; code checks policy; nothing is "
+           "written until you confirm.")
 
 with closing(connect(DB)) as db:
     flow = Workflow(db, llm.OllamaLLM())
@@ -34,6 +35,15 @@ with closing(connect(DB)) as db:
         show = st.success if task["status"] == "resolved" else st.warning
         outcome = task["outcome"] or {}
         show(f"{task['status']}: {outcome.get('reason', '')} {outcome.get('reply', '')}")
+        if task["status"] == "awaiting_confirmation" and task["customer"] == customer:
+            yes = st.button("Yes, open the return", key="yes" + task["task_id"])
+            no = st.button("No, change nothing", key="no" + task["task_id"])
+            if yes or no:
+                try:
+                    flow.confirm(task["task_id"], customer, "yes" if yes else "no")
+                    st.rerun()
+                except ValueError as exc:
+                    st.error(str(exc))
         st.subheader("Handoff trail")
         st.dataframe([{"from": e["sender"], "to": e["recipient"], "phase": e["phase"],
                        "payload": str(e["payload"])} for e in flow.trail(task["task_id"])],

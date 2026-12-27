@@ -1,7 +1,8 @@
 """Supervised support workflow: model proposes, code checks, decides and records.
 
 Task state and the handoff trail live in SQLite, so an interrupted task can be
-resumed and every step can be audited.
+resumed and every step can be audited. No return or exchange is written until the
+customer has answered yes through `confirm`, which model output never reaches.
 """
 import argparse
 import json
@@ -110,7 +111,7 @@ class Workflow:
     def resume(self, task_id):
         """Run a task from its last persisted step. Finished tasks are returned as is."""
         task = self.task(task_id)
-        if task["status"] in {"resolved", "awaiting_human", "closed"}:
+        if task["status"] in {"resolved", "awaiting_confirmation", "awaiting_human", "closed"}:
             return task
         try:
             self._advance(task)
@@ -191,11 +192,59 @@ class Workflow:
                 return self.escalate(task_id, "exchange_product_mismatch")
             if not stock["available"]:
                 return self.escalate(task_id, "exchange_out_of_stock")
+        if not self.confirmed(task_id):
+            return self.ask_customer(task_id, plan, order["price"])
         if order["price"] > store.APPROVAL_PRICE:
             return self.escalate(task_id, "high_value_requires_approval")
-        return self.complete(task_id, plan)
+        return self.complete(task_id, task["customer"], plan)
 
-    def complete(self, task_id, plan):
+    def ask_customer(self, task_id, plan, price):
+        """Stop before any write. The model's reading of the request is only an offer."""
+        action = {"intent": plan.intent, "order_id": plan.order_id,
+                  "sku": plan.sku if plan.intent == "exchange" else ""}
+        reply = f"Order {plan.order_id} can be returned. Nothing has been changed yet. "
+        reply += (f"Reply yes to open the return and reserve one {plan.sku}, or no."
+                  if plan.intent == "exchange" else "Reply yes to open the return, or no.")
+        if price > store.APPROVAL_PRICE:
+            reply += " Because of its value, a support person also has to approve it."
+        outcome = {"reply": reply, "proposed_action": action}
+        self.save(task_id, status="awaiting_confirmation", outcome=json.dumps(outcome))
+        self.record(task_id, "supervisor", "customer", "confirmation_requested", action)
+
+    def confirmed(self, task_id):
+        """True only if `confirm` recorded the customer's yes in the append-only trail."""
+        return self.db.execute("SELECT 1 FROM handoffs WHERE task_id=? AND sender='customer'"
+                               " AND phase='confirmed'", (task_id,)).fetchone() is not None
+
+    def confirm(self, task_id, customer, answer):
+        """The signed-in customer's own yes or no. Never pass model output here."""
+        task = self.task(task_id)
+        if task["customer"] != customer:
+            raise ValueError("unknown task id")
+        word = (answer or "").strip().lower()
+        if word not in {"yes", "no"}:
+            raise ValueError("answer yes or no")
+        status, phase = (("confirmed", "confirmed") if word == "yes" else ("closed", "declined"))
+        outcome = task["outcome"] if word == "yes" else {"reply": "Nothing was changed."}
+        now = datetime.now(timezone.utc).isoformat()
+        with self.db:  # state change and audit entry commit together, once
+            changed = self.db.execute(
+                "UPDATE tasks SET status=?, outcome=?, updated=? WHERE task_id=?"
+                " AND status='awaiting_confirmation'",
+                (status, json.dumps(outcome), now, task_id)).rowcount
+            if not changed:
+                raise ValueError("task is not awaiting confirmation")
+            self.db.execute("INSERT INTO handoffs(task_id,ts,sender,recipient,phase,payload)"
+                            " VALUES(?,?,'customer','supervisor',?,'{}')", (task_id, now, phase))
+        return self.resume(task_id) if word == "yes" else self.task(task_id)
+
+    def complete(self, task_id, customer, plan):
+        """The only path to a write: needs the confirmation and a policy check made now."""
+        if not self.confirmed(task_id):
+            raise store.ToolError("not_confirmed")
+        eligible, reason = store.decide_return(store.get_order(self.db, customer, plan.order_id))
+        if not eligible:
+            raise store.ToolError("return_ineligible:" + reason)
         action = store.commit_action(self.db, task_id, plan.intent, plan.order_id, plan.sku)
         self.record(task_id, "supervisor", "store", "action_committed", action)
         reply = f"Return {action['rma']} is open for order {plan.order_id}."
@@ -226,14 +275,8 @@ class Workflow:
         self.record(task_id, "human:" + reviewer.strip(), "supervisor",
                     "approved" if approve else "rejected", {"reason": reason})
         if approve:
-            plan = Plan(**task["plan"])
-            # Re-check policy against current data before writing.
-            eligible, _ = store.decide_return(
-                store.get_order(self.db, task["customer"], plan.order_id))
-            if not eligible:
-                raise ValueError("order is no longer eligible")
             try:
-                self.complete(task_id, plan)
+                self.complete(task_id, task["customer"], Plan(**task["plan"]))
             except store.ToolError as exc:
                 self.escalate(task_id, str(exc))
         else:
@@ -249,6 +292,10 @@ def main(argv=None):
     run = sub.add_parser("run", help="submit and run a customer request")
     run.add_argument("request")
     run.add_argument("--customer", default="C1")
+    answer = sub.add_parser("confirm", help="the customer's answer to a proposed return")
+    answer.add_argument("task_id")
+    answer.add_argument("answer", choices=["yes", "no"])
+    answer.add_argument("--customer", default="C1")
     for name in ("resume", "trail"):
         sub.add_parser(name).add_argument("task_id")
     sub.add_parser("queue")
@@ -264,6 +311,8 @@ def main(argv=None):
         try:
             if args.command == "run":
                 output = flow.handle(args.customer, args.request)
+            elif args.command == "confirm":
+                output = flow.confirm(args.task_id, args.customer, args.answer)
             elif args.command == "resume":
                 output = flow.resume(args.task_id)
             elif args.command == "trail":

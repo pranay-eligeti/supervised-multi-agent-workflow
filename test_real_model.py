@@ -24,12 +24,21 @@ def available():
 
 @unittest.skipUnless(available(), "local Ollama model not available")
 class RealModelTests(unittest.TestCase):
-    def run_request(self, text):
+    def run_request(self, text, answer=None):
         with closing(connect(":memory:")) as db:
-            return Workflow(db, OllamaLLM()).handle("C1", text)
+            flow = Workflow(db, OllamaLLM())
+            task = flow.handle("C1", text)
+            written = db.execute("SELECT COUNT(*) FROM rmas").fetchone()[0]
+            self.assertEqual(written, 0)  # nothing before the customer answers
+            return flow.confirm(task["task_id"], "C1", answer) if answer else task
+
+    def test_question_does_not_open_a_return(self):
+        task = self.run_request("Is order A100 still returnable?")
+        self.assertEqual(task["status"], "awaiting_confirmation")
 
     def test_exchange_needs_both_specialists(self):
-        task = self.run_request("I want to swap the red headphones from order A100 for the blue ones")
+        task = self.run_request("I want to swap the red headphones from order A100 for the blue ones",
+                                answer="yes")
         self.assertEqual(task["status"], "resolved")
         self.assertEqual(list(task["results"]), ["returns", "inventory"])
 

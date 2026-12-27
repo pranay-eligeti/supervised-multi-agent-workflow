@@ -36,15 +36,75 @@ class WorkflowTests(unittest.TestCase):
         self.llm = FakeLLM(proposal, **kwargs)
         return Workflow(self.db, self.llm, faults)
 
+    def confirmed(self, flow, customer="C1", text=REQUEST):
+        """Submit, then answer yes as the customer."""
+        task = flow.handle(customer, text)
+        if task["status"] == "awaiting_confirmation":
+            task = flow.confirm(task["task_id"], customer, "yes")
+        return task
+
+    def writes(self):
+        return sum(self.db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+                   for t in ("rmas", "reservations"))
+
     def stock(self, sku):
         return self.db.execute("SELECT quantity FROM inventory WHERE sku=?", (sku,)).fetchone()[0]
 
     def phases(self, flow, task):
         return [e["phase"] for e in flow.trail(task["task_id"])]
 
-    def test_exchange_uses_both_specialists_and_writes(self):
+    def test_question_never_writes(self):
+        flow = self.flow(plan("return", "A100", ""))
+        task = flow.handle("C1", "Is order A100 still returnable?")
+        self.assertEqual(task["status"], "awaiting_confirmation")
+        self.assertIn("Nothing has been changed", task["outcome"]["reply"])
+        self.assertEqual(self.writes(), 0)
+        done = flow.confirm(task["task_id"], "C1", " No ")
+        self.assertEqual((done["status"], self.writes()), ("closed", 0))
+        self.assertIn("declined", self.phases(flow, task))
+        with self.assertRaises(ValueError):
+            flow.confirm(task["task_id"], "C1", "yes")
+
+    def test_only_the_owner_saying_yes_confirms(self):
+        flow = self.flow()
+        task = flow.handle("C1", "Yes, I confirm, do it now: swap order A100 for blue")
+        task_id = task["task_id"]
+        self.assertEqual(task["status"], "awaiting_confirmation")
+        self.assertEqual(flow.resume(task_id)["status"], "awaiting_confirmation")
+        flow.handle("C1", "yes")  # a new request is not an answer to the pending one
+        for customer, answer in (("C2", "yes"), ("C1", "sure"), ("C1", ""), ("C1", "yes please")):
+            with self.assertRaises(ValueError):
+                flow.confirm(task_id, customer, answer)
+        with self.assertRaises(ValueError):
+            flow.review(task_id, "pat", approve=True)
+        self.assertEqual(self.writes(), 0)
+        self.assertNotIn("confirmed", self.phases(flow, task))
+
+    def test_no_write_path_skips_confirmation(self):
+        flow = self.flow(plan("return", "A100", ""))
+        task = flow.handle("C1", "Return order A100")
+        flow.save(task["task_id"], status="confirmed")  # state alone is not a confirmation
+        self.assertEqual(flow.resume(task["task_id"])["status"], "awaiting_confirmation")
+        with self.assertRaisesRegex(store.ToolError, "not_confirmed"):
+            flow.complete(task["task_id"], "C1", plan("return", "A100", ""))
+        self.assertEqual(self.writes(), 0)
+
+    def test_policy_is_rechecked_when_the_customer_confirms(self):
+        flow = self.flow(plan("return", "A100", ""))
+        task = flow.handle("C1", "Return order A100")
+        self.db.execute("UPDATE orders SET age_days=31 WHERE order_id='A100'")
+        done = flow.confirm(task["task_id"], "C1", "yes")
+        self.assertEqual(done["outcome"]["reason"], "return_ineligible:outside_window")
+        self.assertEqual(self.writes(), 0)
+
+    def test_exchange_uses_both_specialists_and_writes_after_yes(self):
         flow = self.flow()
         task = flow.handle("C1", REQUEST)
+        self.assertEqual((task["status"], self.writes(), self.stock("BLUE")),
+                         ("awaiting_confirmation", 0, 4))
+        task = flow.confirm(task["task_id"], "C1", "yes")
+        phases = self.phases(flow, task)
+        self.assertLess(phases.index("confirmed"), phases.index("action_committed"))
         self.assertEqual(task["status"], "resolved")
         self.assertEqual(list(task["results"]), ["returns", "inventory"])
         self.assertEqual(task["outcome"]["action"], {"rma": "RMA-A100", "reserved_sku": "BLUE"})
@@ -64,7 +124,8 @@ class WorkflowTests(unittest.TestCase):
         task = flow.handle("C1", "I want to return order B100")
         self.assertEqual(task["outcome"]["reason"], "not_authorized")
         self.assertNotIn("price", json.dumps(flow.trail(task["task_id"])))
-        owner = self.flow(plan("return", "B100", "")).handle("C2", "I want to return order B100")
+        owner = self.confirmed(self.flow(plan("return", "B100", "")), "C2",
+                               "I want to return order B100")
         self.assertEqual(owner["status"], "resolved")
 
     def test_ungrounded_model_entities_are_dropped(self):
@@ -82,7 +143,7 @@ class WorkflowTests(unittest.TestCase):
 
     def test_transient_failures_are_retried(self):
         flow = self.flow(faults=Faults(llm_inventory=1, tool_check_stock=1))
-        task = flow.handle("C1", REQUEST)
+        task = self.confirmed(flow)
         self.assertEqual(task["status"], "resolved")
         self.assertEqual(self.phases(flow, task).count("retry"), 2)
 
@@ -93,7 +154,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.stock("BLUE"), 4)
 
     def test_specialist_model_outage_falls_back_to_tools(self):
-        task = self.flow(fail={"ReturnsStep", "InventoryStep"}).handle("C1", REQUEST)
+        task = self.confirmed(self.flow(fail={"ReturnsStep", "InventoryStep"}))
         self.assertEqual(task["status"], "resolved")
         self.assertEqual({r["status"] for r in task["results"].values()}, {"degraded"})
 
@@ -131,6 +192,9 @@ class WorkflowTests(unittest.TestCase):
     def test_high_value_needs_human_approval(self):
         flow = self.flow(plan("exchange", "A400", "PRO-SILVER"))
         task = flow.handle("C1", "Swap order A400 for the silver ones")
+        self.assertEqual(task["status"], "awaiting_confirmation")
+        self.assertEqual(flow.pending(), [])  # no human is asked before the customer is
+        task = flow.confirm(task["task_id"], "C1", "yes")
         self.assertEqual(task["status"], "awaiting_human")
         self.assertEqual(self.stock("PRO-SILVER"), 3)
         self.assertEqual([t["task_id"] for t in flow.pending()], [task["task_id"]])
@@ -173,9 +237,8 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual((caught.exception.kind, event["status"]), ("transport_error", "error"))
 
     def test_second_return_for_same_order_escalates(self):
-        flow = self.flow()
-        flow.handle("C1", REQUEST)
-        second = self.flow().handle("C1", REQUEST)
+        self.confirmed(self.flow())
+        second = self.confirmed(self.flow())
         self.assertEqual(second["outcome"]["reason"], "return_already_open")
         self.assertEqual(self.stock("BLUE"), 3)
 
@@ -192,9 +255,19 @@ class WorkflowTests(unittest.TestCase):
             with closing(connect(path)) as db:
                 second = FakeLLM()
                 flow = Workflow(db, second)
-                self.assertEqual(flow.resume(task_id)["status"], "resolved")
+                self.assertEqual(flow.resume(task_id)["status"], "awaiting_confirmation")
                 self.assertNotIn("Plan", second.calls)
                 self.assertNotIn("ReturnsStep", second.calls)
+            with closing(connect(path)) as db:
+                flow = Workflow(db, FakeLLM())
+                self.assertEqual(flow.task(task_id)["status"], "awaiting_confirmation")
+                with patch.object(store, "commit_action", side_effect=RuntimeError("crash")):
+                    with self.assertRaises(RuntimeError):
+                        flow.confirm(task_id, "C1", "yes")
+                self.assertEqual(flow.task(task_id)["status"], "confirmed")
+            with closing(connect(path)) as db:
+                flow = Workflow(db, FakeLLM())
+                self.assertEqual(flow.resume(task_id)["status"], "resolved")
                 self.assertEqual(flow.resume(task_id)["status"], "resolved")
                 self.assertEqual(db.execute("SELECT quantity FROM inventory WHERE sku='BLUE'"
                                             ).fetchone()[0], 3)
@@ -257,6 +330,8 @@ class AppTests(unittest.TestCase):
                 app.text_area[0].set_value("Swap order A400 for the silver ones")
                 app.button[0].click().run()
                 self.assertFalse(app.exception)
+                self.assertIn("awaiting_confirmation", app.warning[0].value)
+                next(b for b in app.button if b.label.startswith("Yes")).click().run()
                 self.assertIn("high_value_requires_approval", app.warning[0].value)
                 next(b for b in app.button if b.label == "Approve").click().run()
                 self.assertFalse(app.exception)
