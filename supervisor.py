@@ -14,6 +14,7 @@ ORDERS = {"A100": {"age_days": 12, "final_sale": False},
           "A200": {"age_days": 45, "final_sale": False},
           "A300": {"age_days": 3, "final_sale": True}}
 STOCK = {"BLUE": 4, "RED": 0}
+RETURN_WINDOW_DAYS = 30
 
 
 class ToolError(Exception):
@@ -32,9 +33,13 @@ def lookup_stock(sku):
     return STOCK[sku]
 
 
+def return_eligible(record):
+    return record["age_days"] <= RETURN_WINDOW_DAYS and not record["final_sale"]
+
+
 def returns_specialist(order):
     record = lookup_order(order)
-    return {"eligible": record["age_days"] <= 30 and not record["final_sale"],
+    return {"eligible": return_eligible(record),
             "age_days": record["age_days"], "final_sale": record["final_sale"]}
 
 
