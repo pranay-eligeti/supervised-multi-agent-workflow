@@ -153,6 +153,10 @@ class Workflow:
         results = {k: SpecialistResult(**v) for k, v in task["results"].items()}
         if plan.intent == "other":
             return self.escalate(task_id, "out_of_scope")
+        mentioned = {match.upper() for match in ORDER_PATTERN.findall(task["request"])}
+        if "returns" in plan.specialists and len(mentioned) > 1:
+            # Which order gets written must not be the model's (or the text's) choice.
+            return self.escalate(task_id, "multiple_orders_mentioned")
         if "returns" in plan.specialists and not plan.order_id:
             return self.escalate(task_id, "order_required")
         if "inventory" in plan.specialists and not plan.sku:
@@ -217,9 +221,11 @@ class Workflow:
         if not reviewer or not reviewer.strip():
             raise ValueError("reviewer is required")
         reason = task["outcome"]["reason"]
+        if approve and reason != "high_value_requires_approval":
+            raise ValueError("only a high-value escalation can be approved; reject it instead")
         self.record(task_id, "human:" + reviewer.strip(), "supervisor",
                     "approved" if approve else "rejected", {"reason": reason})
-        if approve and reason == "high_value_requires_approval":
+        if approve:
             plan = Plan(**task["plan"])
             # Re-check policy against current data before writing.
             eligible, _ = store.decide_return(

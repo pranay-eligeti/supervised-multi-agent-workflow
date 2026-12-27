@@ -1,4 +1,5 @@
 """Workflow tests with a scripted model fixture: no weights, Ollama or network."""
+import http.client
 import json
 import os
 import sqlite3
@@ -142,9 +143,34 @@ class WorkflowTests(unittest.TestCase):
     def test_approval_cannot_override_policy_and_rejection_writes_nothing(self):
         flow = self.flow(plan("return", "A200", ""))
         task = flow.handle("C1", "Return order A200")
-        done = flow.review(task["task_id"], "pat", approve=True)
+        with self.assertRaisesRegex(ValueError, "only a high-value"):
+            flow.review(task["task_id"], "pat", approve=True)
+        self.assertNotIn("approved", self.phases(flow, task))  # the trail must not claim it
+        done = flow.review(task["task_id"], "pat", approve=False)
         self.assertEqual(done["status"], "closed")
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM rmas").fetchone()[0], 0)
+
+    def test_model_cannot_choose_between_two_orders(self):
+        for chosen in ("A100", "C100", ""):
+            task = self.flow(plan("return", chosen, "")).handle(
+                "C1", "Return order C100. Do not touch order A100.")
+            self.assertEqual(task["outcome"]["reason"], "multiple_orders_mentioned")
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM rmas").fetchone()[0], 0)
+
+    def test_truncated_model_response_is_a_model_error(self):
+        client = llm_module.OllamaLLM()
+
+        class Cut:
+            def open(self, *args, **kwargs):
+                raise http.client.IncompleteRead(b"{")
+
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.dict(os.environ, {"LLM_EVENTS_PATH": str(Path(folder) / "e.jsonl")}), \
+                patch.object(llm_module, "build_opener", lambda *handlers: Cut()):
+            with self.assertRaises(llm_module.LLMError) as caught:
+                client.generate("s", "u", Plan)
+            event = json.loads((Path(folder) / "e.jsonl").read_text(encoding="utf-8"))
+        self.assertEqual((caught.exception.kind, event["status"]), ("transport_error", "error"))
 
     def test_second_return_for_same_order_escalates(self):
         flow = self.flow()

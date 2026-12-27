@@ -6,6 +6,7 @@ import json
 import os
 import time
 from datetime import datetime, timezone
+from http.client import HTTPException
 from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import ProxyHandler, Request, build_opener
@@ -87,7 +88,7 @@ class OllamaLLM:
                 f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors()[:3])
         except TimeoutError:
             kind = "timeout"
-        except OSError as exc:
+        except (OSError, HTTPException) as exc:  # HTTPException: response cut off mid-body
             kind, detail = "transport_error", type(exc).__name__
         except (ValueError, KeyError, TypeError) as exc:
             kind, detail = "invalid_response", type(exc).__name__
