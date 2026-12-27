@@ -1,0 +1,6 @@
+# No authentication in this demo: listen on this machine only, send no usage statistics.
+[server]
+address = "127.0.0.1"
+
+[browser]
+gatherUsageStats = false
